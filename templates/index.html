@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconocimiento de Señas ASL</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .video-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        #videoFrame {
+            border: 3px solid #007bff;
+            border-radius: 10px;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .prediction-panel {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .prediction-letter {
+            font-size: 48px;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+        
+        .prediction-confidence {
+            font-size: 18px;
+            color: #666;
+        }
+        
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        .instructions {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .instructions h3 {
+            color: #495057;
+            margin-top: 0;
+        }
+        
+        .instructions ul {
+            color: #6c757d;
+            line-height: 1.6;
+        }
+        
+        .alphabet-reference {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .alphabet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .alphabet-item {
+            background-color: #007bff;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤟 Reconocimiento de Señas ASL en Tiempo Real</h1>
+        
+        <div class="video-container">
+            <img id="videoFrame" src="{{ url_for('video_feed') }}" alt="Video Feed">
+        </div>
+        
+        <div class="prediction-panel">
+            <div class="prediction-letter" id="predictedLetter">-</div>
+            <div class="prediction-confidence" id="confidence">Confianza: -</div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="startPrediction()">Iniciar Detección</button>
+            <button onclick="stopPrediction()">Detener Detección</button>
+            <button onclick="captureFrame()">Capturar Frame</button>
+        </div>
+        
+        <div class="alphabet-reference">
+            <h3>Alfabeto de Señas Americano (ASL)</h3>
+            <div class="alphabet-grid">
+                <div class="alphabet-item">A</div>
+                <div class="alphabet-item">B</div>
+                <div class="alphabet-item">C</div>
+                <div class="alphabet-item">D</div>
+                <div class="alphabet-item">E</div>
+                <div class="alphabet-item">F</div>
+                <div class="alphabet-item">G</div>
+                <div class="alphabet-item">H</div>
+                <div class="alphabet-item">I</div>
+                <div class="alphabet-item">J</div>
+                <div class="alphabet-item">K</div>
+                <div class="alphabet-item">L</div>
+                <div class="alphabet-item">M</div>
+                <div class="alphabet-item">N</div>
+                <div class="alphabet-item">O</div>
+                <div class="alphabet-item">P</div>
+                <div class="alphabet-item">Q</div>
+                <div class="alphabet-item">R</div>
+                <div class="alphabet-item">S</div>
+                <div class="alphabet-item">T</div>
+                <div class="alphabet-item">U</div>
+                <div class="alphabet-item">V</div>
+                <div class="alphabet-item">W</div>
+                <div class="alphabet-item">X</div>
+                <div class="alphabet-item">Y</div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>📋 Instrucciones de Uso</h3>
+            <ul>
+                <li>Posiciona tu mano en el cuadro verde que aparece en la esquina superior derecha del video</li>
+                <li>Haz la seña de la letra que quieres que el sistema reconozca</li>
+                <li>El modelo predecirá la letra y mostrará la confianza de la predicción</li>
+                <li>Asegúrate de tener buena iluminación para mejores resultados</li>
+                <li>El sistema reconoce las letras A-Y del alfabeto de señas americano (ASL)</li>
+                <li>Nota: La letra Z requiere movimiento y no está incluida en este dataset estático</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let predictionInterval;
+        
+        function startPrediction() {
+            predictionInterval = setInterval(() => {
+                fetch('/predict', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.letter && data.confidence) {
+                        document.getElementById('predictedLetter').textContent = data.letter;
+                        document.getElementById('confidence').textContent = `Confianza: ${(data.confidence * 100).toFixed(1)}%`;
+                        
+                        // Cambiar color basado en confianza
+                        const letterElement = document.getElementById('predictedLetter');
+                        if (data.confidence > 0.8) {
+                            letterElement.style.color = '#28a745'; // Verde
+                        } else if (data.confidence > 0.5) {
+                            letterElement.style.color = '#ffc107'; // Amarillo
+                        } else {
+                            letterElement.style.color = '#dc3545'; // Rojo
+                        }
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }, 500); // Actualiza cada 500ms
+        }
+        
+        function stopPrediction() {
+            if (predictionInterval) {
+                clearInterval(predictionInterval);
+                document.getElementById('predictedLetter').textContent = '-';
+                document.getElementById('confidence').textContent = 'Confianza: -';
+                document.getElementById('predictedLetter').style.color = '#007bff';
+            }
+        }
+        
+        function captureFrame() {
+            fetch('/predict', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.letter && data.confidence) {
+                    alert(`Letra detectada: ${data.letter} (Confianza: ${(data.confidence * 100).toFixed(1)}%)`);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+        
+        // Iniciar automáticamente la detección cuando se carga la página
+        window.onload = function() {
+            startPrediction();
+        };
+    </script>
+</body>
+</html>

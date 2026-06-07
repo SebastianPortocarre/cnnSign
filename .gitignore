@@ -1,0 +1,23 @@
+# Entorno virtual
+venv/
+
+# Datasets grandes
+ASL ALphabet/
+sign_dataset/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Debug images temporales
+debug_processed.jpg
+debug_roi.jpg
